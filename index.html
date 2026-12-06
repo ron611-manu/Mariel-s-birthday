@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="night">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mariel Morao · ¡14 Años! — Hamburguesada</title>
+  <meta name="description" content="Supera el mini-juego para desbloquear tu pase VIP al cumple #14 de Mariel Morao. Lunes 7 de diciembre, 2:00 PM en Caracas." />
+
+  <meta property="og:title" content="Mariel Morao · Cumple #14 🍔✨" />
+  <meta property="og:description" content="Salta, atrapa 5 hamburguesas y desbloquea tu invitación VIP. Lunes 7 de diciembre, 2:00 PM." />
+  <meta property="og:type" content="website" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ==================== PANTALLA DE CARGA (ESTILO QUEVEDO) ==================== -->
+  <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
+    <div class="loading-inner">
+      <div class="loading-wordmark">
+        <span class="loading-burger" aria-hidden="true">🍔</span>
+        <span class="loading-name">MARIEL</span>
+      </div>
+      <p id="loading-text" class="loading-label">CARGANDO...</p>
+      <div class="loading-bar-track">
+        <div id="loading-bar-fill" class="loading-bar-fill"></div>
+        <span id="loading-percent" class="loading-percent">0%</span>
+      </div>
+      <button type="button" id="btn-offline-continue" class="glass-btn hidden">
+        Jugar sin conexión
+      </button>
+    </div>
+  </div>
+
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Aviso de girar celular (solo visible en móvil/tablet vertical) -->
+  <div id="rotate-banner" class="rotate-banner hidden" role="status" aria-live="polite">
+    <div class="rotate-banner-inner">
+      <span class="rotate-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
+          <path d="M12 18h.01"></path>
+        </svg>
+      </span>
+      <span class="rotate-text">Gira tu celular para una experiencia más épica</span>
+      <button type="button" id="btn-dismiss-rotate" class="rotate-close" aria-label="Cerrar aviso">✕</button>
+    </div>
+  </div>
+
+  <!-- ==================== SECCIÓN DEL JUEGO (FULLSCREEN) ==================== -->
+  <main id="game-section" class="game-viewport" aria-label="Mini-juego de invitación">
+    <canvas id="game-canvas" tabindex="0" aria-label="Juego de Mariel saltando"></canvas>
+
+    <!-- HUD flotante superior -->
+    <header class="floating-hud">
+      <div class="hud-left">
+        <div class="glass-pill brand-pill">
+          <span class="dot-glow"></span>
+          <span>Mariel · Nivel 14</span>
+        </div>
+      </div>
+
+      <div class="hud-center" aria-live="polite">
+        <div class="score-hero">
+          <span class="score-burger" aria-hidden="true">🍔</span>
+          <span id="score-count">0</span><span class="score-total">/5</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button type="button" id="btn-theme" class="glass-btn icon-btn" title="Cambiar modo Día / Noche" aria-label="Cambiar modo Día o Noche">
+          <span id="theme-icon">☀️</span>
+          <span id="theme-label" class="hide-xs">Día</span>
+        </button>
+        <button type="button" id="btn-restart" class="glass-btn" title="Reiniciar partida">
+          ↻ <span class="hide-xs">Reiniciar</span>
+        </button>
+        <button type="button" id="btn-skip" class="glass-btn glass-btn-accent">
+          Omitir
+        </button>
+      </div>
+    </header>
+
+    <!-- Ayuda sutil abajo -->
+    <div id="tap-hint" class="tap-hint">
+      Toca la pantalla o presiona <kbd>Espacio</kbd> para saltar
+    </div>
+
+    <!-- Overlay inicial / Game Over -->
+    <div id="game-overlay" class="game-overlay">
+      <div class="overlay-glass">
+        <span id="overlay-eyebrow" class="glow-chip">Pase VIP · Cumple #14</span>
+        <h1 id="overlay-title">¡Salta con Mariel!</h1>
+        <p id="overlay-desc">
+          Esquiva los obstáculos y atrapa <strong>5 hamburguesas</strong> para desbloquear tu invitación.
+        </p>
+        <div class="overlay-actions">
+          <button type="button" id="btn-start" class="neon-btn neon-btn-pink">
+            Jugar ahora
+          </button>
+          <button type="button" id="btn-skip-overlay" class="glass-btn glass-btn-lg">
+            Omitir y ver invitación
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== TARJETA DE INVITACIÓN ==================== -->
+  <section id="invite-section" class="invite-viewport hidden" aria-label="Invitación de cumpleaños">
+    <div class="invite-bg-glow" aria-hidden="true"></div>
+    <div class="invite-gamer-pattern" aria-hidden="true"></div>
+
+    <div class="invite-container">
+      <!-- Barra superior de la invitación -->
+      <div class="invite-topbar">
+        <button type="button" id="btn-replay" class="glass-btn">
+          ↻ Jugar de nuevo
+        </button>
+        <button type="button" id="btn-theme-invite" class="glass-btn icon-btn" title="Cambiar modo Día / Noche">
+          <span class="theme-icon-sync">☀️</span>
+          <span class="theme-label-sync">Día</span>
+        </button>
+      </div>
+
+      <!-- Hero libre y colorido -->
+      <div class="invite-hero">
+        <span class="glow-chip">★ Pase VIP · Nivel 14 ★</span>
+        <h1 class="epic-name">Mariel Morao</h1>
+        <p class="epic-subtitle">
+          ¡Celebramos sus <strong>14 años</strong> con una hamburguesada épica en casa!
+        </p>
+      </div>
+
+      <!-- Tarjetas flotantes glassmorphism -->
+      <div class="info-mosaic">
+        <div class="glass-panel panel-highlight">
+          <span class="panel-kicker">Cuándo</span>
+          <strong class="panel-big">Lunes 7 de diciembre</strong>
+          <span class="panel-accent">2:00 PM en punto</span>
+        </div>
+
+        <div class="glass-panel panel-burger">
+          <span class="panel-kicker">Qué habrá</span>
+          <strong class="panel-big">🍔 Hamburguesada en casa</strong>
+          <span class="panel-accent">Música, comida y buena vibra</span>
+        </div>
+      </div>
+
+      <!-- Ubicación -->
+      <div class="glass-panel location-panel">
+        <div class="location-copy">
+          <span class="panel-kicker">Dónde</span>
+          <p class="address-line">
+            F4M3+HVQ Tibet, P.º Los Ilustres, Caracas 1041, Distrito Capital
+          </p>
+        </div>
+        <a
+          id="maps-link"
+          href="https://www.google.com/maps/search/?api=1&query=F4M3%2BHVQ+Tibet%2C+P.%C2%BA+Los+Ilustres%2C+Caracas+1041%2C+Distrito+Capital"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="neon-btn neon-btn-cyan"
+        >
+          📍 Abrir en Google Maps
+        </a>
+      </div>
+
+      <!-- RSVP por correo -->
+      <div class="glass-panel rsvp-panel">
+        <div class="rsvp-head">
+          <h2>Confirma tu asistencia</h2>
+          <p>Escribe tu nombre y nos llega directo por correo.</p>
+        </div>
+
+        <form id="rsvp-form" class="rsvp-form">
+          <div class="field-row">
+            <div class="field">
+              <label for="guest-name">Tu nombre</label>
+              <input
+                type="text"
+                id="guest-name"
+                name="nombre"
+                placeholder="Ej. Camila Pérez"
+                required
+                autocomplete="name"
+              />
+            </div>
+
+            <div class="field">
+              <span class="field-label">¿Vas a ir?</span>
+              <div class="choice-group">
+                <label class="choice-pill">
+                  <input type="radio" name="asistencia" value="Sí, ¡ahí estaré!" checked />
+                  <span>Sí, ¡voy!</span>
+                </label>
+                <label class="choice-pill">
+                  <input type="radio" name="asistencia" value="No podré ir" />
+                  <span>No podré</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="guest-note">Mensaje para Mariel o acompañantes (opcional)</label>
+            <textarea
+              id="guest-note"
+              name="mensaje"
+              rows="2"
+              placeholder="Ej. ¡Feliz cumple Mariel! Voy con mi prima."
+            ></textarea>
+          </div>
+
+          <button type="submit" id="btn-submit-rsvp" class="neon-btn neon-btn-pink btn-full">
+            Enviar confirmación
+          </button>
+          <p id="rsvp-status" class="rsvp-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <script src="game.js"></script>
+</body>
+</html>
