@@ -61,7 +61,7 @@
       <div class="hud-left">
         <div class="glass-pill brand-pill">
           <span class="dot-glow"></span>
-          <span>Mariel · Nivel 14</span>
+          <span>Mariel · 14</span>
         </div>
       </div>
 
@@ -73,23 +73,24 @@
       </div>
 
       <div class="hud-right">
-        <button type="button" id="btn-fullscreen" class="glass-btn icon-btn" title="Pantalla completa" aria-label="Ajustar a pantalla completa">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
-          </svg>
-        </button>
-        <button type="button" id="btn-theme" class="glass-btn icon-btn" title="Cambiar modo Día / Noche" aria-label="Cambiar modo Día o Noche">
-          <span id="theme-icon">☀️</span>
-          <span id="theme-label" class="hide-xs">Día</span>
-        </button>
-        <button type="button" id="btn-restart" class="glass-btn" title="Reiniciar partida">
-          ↻ <span class="hide-xs">Reiniciar</span>
-        </button>
         <button type="button" id="btn-skip" class="glass-btn glass-btn-accent">
           Omitir
         </button>
       </div>
     </header>
+
+    <!-- Controles en esquina inferior derecha (Día/Noche + Pantalla completa) -->
+    <div class="corner-controls">
+      <button type="button" id="btn-theme" class="glass-btn icon-btn" title="Cambiar modo Día / Noche" aria-label="Cambiar modo Día o Noche">
+        <span id="theme-icon">☀️</span>
+        <span id="theme-label" class="hide-xs">Día</span>
+      </button>
+      <button type="button" id="btn-fullscreen" class="glass-btn icon-btn" title="Pantalla completa" aria-label="Ajustar a pantalla completa">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+        </svg>
+      </button>
+    </div>
 
     <!-- Overlay inicial / Game Over -->
     <div id="game-overlay" class="game-overlay">

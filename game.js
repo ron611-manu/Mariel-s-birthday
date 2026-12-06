@@ -1,9 +1,10 @@
 // ============================================================================
-// CONFIGURACIÓN DE NOTIFICACIÓN POR CORREO (RSVP)
-// Cambia "TU_CORREO@ejemplo.com" por tu correo real para recibir las
-// confirmaciones con FormSubmit (gratis, sin backend).
+// CONFIGURACIÓN DE NOTIFICACIÓN POR CORREO (RSVP con Web3Forms)
+// 1. Entra a https://web3forms.com/ y pon tu correo (moraosistemas@gmail.com)
+// 2. Copia el Access Key que te llega y pégalo abajo.
 // ============================================================================
 const RSVP_CONFIG = {
+  web3formsKey: 'PON_TU_ACCESS_KEY_AQUI',
   emailDestino: 'moraosistemas@gmail.com',
   asunto: '🍔 Confirmación Cumple #14 de Mariel Morao',
 };
@@ -21,7 +22,6 @@ const overlayDesc = document.getElementById('overlay-desc');
 const scoreCountEl = document.getElementById('score-count');
 
 const btnStart = document.getElementById('btn-start');
-const btnRestart = document.getElementById('btn-restart');
 const btnSkip = document.getElementById('btn-skip');
 const btnSkipOverlay = document.getElementById('btn-skip-overlay');
 const btnReplay = document.getElementById('btn-replay');
@@ -893,9 +893,6 @@ rafId = requestAnimationFrame(updateGame);
 btnStart.addEventListener('click', () => {
   showLoading('CARGANDO PISTA...', 450, () => resetGame(true));
 });
-btnRestart.addEventListener('click', () => {
-  showLoading('REINICIANDO...', 400, () => resetGame(true));
-});
 btnSkip.addEventListener('click', () => {
   showLoading('ABRIENDO INVITACIÓN...', 450, () => unlockInvitation(false));
 });
@@ -976,9 +973,9 @@ function launchConfetti() {
 }
 
 // ============================================================================
-// FORMULARIO RSVP POR CORREO (Envío directo vía iframe + respaldo mailto)
+// FORMULARIO RSVP POR CORREO (Web3Forms JSON API + Respaldo mailto)
 // ============================================================================
-rsvpForm.addEventListener('submit', (e) => {
+rsvpForm.addEventListener('submit', async (e) => {
   e.preventDefault();
 
   const nombre = document.getElementById('guest-name').value.trim();
@@ -992,10 +989,16 @@ rsvpForm.addEventListener('submit', (e) => {
     `${RSVP_CONFIG.asunto} — ${nombre}`
   )}&body=${encodeURIComponent(mailBody)}`;
 
-  // Si no hay internet, ofrecer envío directo por app de correo
   if (!navigator.onLine) {
     rsvpStatus.className = 'rsvp-status warn';
     rsvpStatus.textContent = 'Sin conexión a internet. Envíalo con tu app de correo:';
+    rsvpFallback.classList.remove('hidden');
+    return;
+  }
+
+  if (RSVP_CONFIG.web3formsKey === 'PON_TU_ACCESS_KEY_AQUI') {
+    rsvpStatus.className = 'rsvp-status warn';
+    rsvpStatus.textContent = 'Falta pegar el Access Key de Web3Forms en game.js. Mientras tanto puedes enviarlo por correo:';
     rsvpFallback.classList.remove('hidden');
     return;
   }
@@ -1005,69 +1008,44 @@ rsvpForm.addEventListener('submit', (e) => {
   rsvpStatus.textContent = '';
   rsvpFallback.classList.add('hidden');
 
-  let finished = false;
-  const finishOk = () => {
-    if (finished) return;
-    finished = true;
-    clearTimeout(failTimer);
-    btnSubmitRsvp.disabled = false;
-    btnSubmitRsvp.textContent = 'Enviar confirmación';
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+  try {
+    const response = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        access_key: RSVP_CONFIG.web3formsKey,
+        subject: `${RSVP_CONFIG.asunto} — ${nombre}`,
+        from_name: 'Invitación Mariel #14',
+        Nombre: nombre,
+        Asistencia: asistencia,
+        Mensaje: mensaje || 'Sin mensaje adicional',
+      }),
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || 'Error al enviar');
+    }
+
     rsvpStatus.className = 'rsvp-status ok';
     rsvpStatus.textContent = `¡Gracias por tu confirmación, ${nombre}!`;
     rsvpForm.reset();
-  };
-
-  const failTimer = setTimeout(() => {
-    if (finished) return;
-    finished = true;
+  } catch (err) {
+    clearTimeout(timeoutId);
+    rsvpStatus.className = 'rsvp-status warn';
+    rsvpStatus.textContent = 'No se pudo enviar automáticamente. Envíalo directo por correo:';
+    rsvpFallback.classList.remove('hidden');
+  } finally {
     btnSubmitRsvp.disabled = false;
     btnSubmitRsvp.textContent = 'Enviar confirmación';
-    rsvpStatus.className = 'rsvp-status warn';
-    rsvpStatus.textContent = 'No pudimos confirmar el envío. Envíalo directo por correo:';
-    rsvpFallback.classList.remove('hidden');
-  }, 10000);
-
-  submitViaHiddenIframe(nombre, asistencia, mensaje, finishOk);
+  }
 });
-
-function submitViaHiddenIframe(nombre, asistencia, mensaje, onLoadCallback) {
-  let iframe = document.getElementById('rsvp-hidden-iframe');
-  if (!iframe) {
-    iframe = document.createElement('iframe');
-    iframe.id = 'rsvp-hidden-iframe';
-    iframe.name = 'rsvp-hidden-iframe';
-    iframe.style.display = 'none';
-    document.body.appendChild(iframe);
-  }
-
-  iframe.onload = () => {
-    if (onLoadCallback) onLoadCallback();
-  };
-
-  const tempForm = document.createElement('form');
-  tempForm.method = 'POST';
-  tempForm.action = `https://formsubmit.co/${encodeURIComponent(RSVP_CONFIG.emailDestino)}`;
-  tempForm.target = 'rsvp-hidden-iframe';
-  tempForm.style.display = 'none';
-
-  const fields = {
-    _subject: `${RSVP_CONFIG.asunto} — ${nombre}`,
-    _captcha: 'false',
-    _template: 'table',
-    Nombre: nombre,
-    Asistencia: asistencia,
-    Mensaje: mensaje || 'Sin mensaje adicional',
-  };
-
-  for (const [key, val] of Object.entries(fields)) {
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = key;
-    input.value = val;
-    tempForm.appendChild(input);
-  }
-
-  document.body.appendChild(tempForm);
-  tempForm.submit();
-  setTimeout(() => tempForm.remove(), 2500);
-}
