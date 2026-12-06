@@ -186,11 +186,11 @@ h2,
 /* ==================== BANNER GIRAR CELULAR ==================== */
 .rotate-banner {
   position: fixed;
-  bottom: 16px;
+  bottom: max(70px, calc(env(safe-area-inset-bottom) + 58px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 55;
-  width: min(92vw, 420px);
+  width: min(92vw, 400px);
 }
 
 .rotate-banner-inner {
@@ -278,15 +278,27 @@ h2,
 .glass-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
+  gap: 7px;
+  padding: 8px 13px;
   background: var(--glass-bg);
   backdrop-filter: blur(12px);
   border: 1.5px solid var(--glass-border);
   border-radius: 999px;
   font-size: 0.86rem;
   font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+}
+
+.corner-controls {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 12;
 }
 
 .dot-glow {

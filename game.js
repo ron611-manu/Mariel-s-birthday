@@ -4,7 +4,7 @@
 // 2. Copia el Access Key que te llega y pégalo abajo.
 // ============================================================================
 const RSVP_CONFIG = {
-  web3formsKey: 'PON_TU_ACCESS_KEY_AQUI',
+  web3formsKey: 'f7aaf6e4-5cdd-4449-99cc-0c07f111f132',
   emailDestino: 'moraosistemas@gmail.com',
   asunto: '🍔 Confirmación Cumple #14 de Mariel Morao',
 };
