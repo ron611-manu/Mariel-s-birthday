@@ -19,7 +19,6 @@ const overlayEyebrow = document.getElementById('overlay-eyebrow');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayDesc = document.getElementById('overlay-desc');
 const scoreCountEl = document.getElementById('score-count');
-const tapHint = document.getElementById('tap-hint');
 
 const btnStart = document.getElementById('btn-start');
 const btnRestart = document.getElementById('btn-restart');
@@ -745,7 +744,6 @@ function resetGame(autoStart = true) {
   if (autoStart) {
     state = 'playing';
     overlay.classList.add('hidden');
-    tapHint.classList.remove('hidden');
   } else {
     state = 'idle';
     overlay.classList.remove('hidden');
@@ -1003,7 +1001,7 @@ rsvpForm.addEventListener('submit', async (e) => {
   formData.append('Mensaje', mensaje || 'Sin mensaje adicional');
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 7000);
+  const timeoutId = setTimeout(() => controller.abort(), 16000);
 
   try {
     const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(RSVP_CONFIG.emailDestino)}`, {
@@ -1025,6 +1023,20 @@ rsvpForm.addEventListener('submit', async (e) => {
     rsvpForm.reset();
   } catch (err) {
     clearTimeout(timeoutId);
+
+    // Si fue bloqueo CORS/red (no timeout), reintenta envío directo vía form oculto
+    if (err.name !== 'AbortError') {
+      try {
+        submitViaHiddenIframe(nombre, asistencia, mensaje);
+        rsvpStatus.className = 'rsvp-status ok';
+        rsvpStatus.textContent = `¡Gracias, ${nombre}! Tu confirmación fue enviada.`;
+        rsvpForm.reset();
+        return;
+      } catch (_) {
+        // continúa al respaldo mailto
+      }
+    }
+
     const mailBody = `Hola! Soy ${nombre}.\nAsistencia: ${asistencia}\nMensaje: ${mensaje || 'Ninguno'}`;
     rsvpMailtoLink.href = `mailto:${RSVP_CONFIG.emailDestino}?subject=${encodeURIComponent(
       `${RSVP_CONFIG.asunto} — ${nombre}`
@@ -1041,3 +1053,41 @@ rsvpForm.addEventListener('submit', async (e) => {
     btnSubmitRsvp.textContent = 'Enviar confirmación';
   }
 });
+
+function submitViaHiddenIframe(nombre, asistencia, mensaje) {
+  let iframe = document.getElementById('rsvp-hidden-iframe');
+  if (!iframe) {
+    iframe = document.createElement('iframe');
+    iframe.id = 'rsvp-hidden-iframe';
+    iframe.name = 'rsvp-hidden-iframe';
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+  }
+
+  const tempForm = document.createElement('form');
+  tempForm.method = 'POST';
+  tempForm.action = `https://formsubmit.co/${encodeURIComponent(RSVP_CONFIG.emailDestino)}`;
+  tempForm.target = 'rsvp-hidden-iframe';
+  tempForm.style.display = 'none';
+
+  const fields = {
+    _subject: `${RSVP_CONFIG.asunto} — ${nombre}`,
+    _captcha: 'false',
+    _template: 'table',
+    Nombre: nombre,
+    Asistencia: asistencia,
+    Mensaje: mensaje || 'Sin mensaje adicional',
+  };
+
+  for (const [key, val] of Object.entries(fields)) {
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = key;
+    input.value = val;
+    tempForm.appendChild(input);
+  }
+
+  document.body.appendChild(tempForm);
+  tempForm.submit();
+  setTimeout(() => tempForm.remove(), 2000);
+}
