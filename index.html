@@ -2,7 +2,9 @@
 <html lang="es" data-theme="night">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#6D28D9" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍔</text></svg>" />
   <title>Mariel Morao · ¡14 Años! — Hamburguesada</title>
   <meta name="description" content="Supera el mini-juego para desbloquear tu pase VIP al cumple #14 de Mariel Morao. Lunes 7 de diciembre, 2:00 PM en Caracas." />
 
@@ -71,6 +73,11 @@
       </div>
 
       <div class="hud-right">
+        <button type="button" id="btn-fullscreen" class="glass-btn icon-btn" title="Pantalla completa" aria-label="Ajustar a pantalla completa">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+        </button>
         <button type="button" id="btn-theme" class="glass-btn icon-btn" title="Cambiar modo Día / Noche" aria-label="Cambiar modo Día o Noche">
           <span id="theme-icon">☀️</span>
           <span id="theme-label" class="hide-xs">Día</span>
@@ -120,10 +127,17 @@
         <button type="button" id="btn-replay" class="glass-btn">
           ↻ Jugar de nuevo
         </button>
-        <button type="button" id="btn-theme-invite" class="glass-btn icon-btn" title="Cambiar modo Día / Noche">
-          <span class="theme-icon-sync">☀️</span>
-          <span class="theme-label-sync">Día</span>
-        </button>
+        <div class="hud-right">
+          <button type="button" id="btn-fullscreen-invite" class="glass-btn icon-btn" title="Pantalla completa" aria-label="Ajustar a pantalla completa">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+            </svg>
+          </button>
+          <button type="button" id="btn-theme-invite" class="glass-btn icon-btn" title="Cambiar modo Día / Noche">
+            <span class="theme-icon-sync">☀️</span>
+            <span class="theme-label-sync">Día</span>
+          </button>
+        </div>
       </div>
 
       <!-- Hero libre y colorido -->
@@ -219,6 +233,11 @@
             Enviar confirmación
           </button>
           <p id="rsvp-status" class="rsvp-status" role="status" aria-live="polite"></p>
+          <div id="rsvp-fallback" class="rsvp-fallback hidden">
+            <a id="rsvp-mailto-link" href="#" class="glass-btn btn-full">
+              ✉️ Enviar directo con tu app de correo
+            </a>
+          </div>
         </form>
       </div>
     </div>

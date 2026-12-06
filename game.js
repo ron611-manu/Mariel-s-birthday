@@ -38,6 +38,10 @@ const btnDismissRotate = document.getElementById('btn-dismiss-rotate');
 const rsvpForm = document.getElementById('rsvp-form');
 const rsvpStatus = document.getElementById('rsvp-status');
 const btnSubmitRsvp = document.getElementById('btn-submit-rsvp');
+const rsvpFallback = document.getElementById('rsvp-fallback');
+const rsvpMailtoLink = document.getElementById('rsvp-mailto-link');
+const btnFullscreen = document.getElementById('btn-fullscreen');
+const btnFullscreenInvite = document.getElementById('btn-fullscreen-invite');
 
 // Pantalla de carga
 const loadingScreen = document.getElementById('loading-screen');
@@ -221,6 +225,21 @@ function toggleTheme() {
 
 btnTheme.addEventListener('click', toggleTheme);
 btnThemeInvite.addEventListener('click', toggleTheme);
+
+// Pantalla completa para amoldarse a cualquier dispositivo
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    const el = document.documentElement;
+    if (el.requestFullscreen) {
+      el.requestFullscreen().catch(() => {});
+    }
+  } else if (document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+btnFullscreen.addEventListener('click', toggleFullscreen);
+btnFullscreenInvite.addEventListener('click', toggleFullscreen);
 
 // ============================================================================
 // DIBUJO ATMOSFÉRICO INSPIRADO EN LA REFERENCIA (NOCHE NEÓN / DÍA POP)
@@ -959,7 +978,7 @@ function launchConfetti() {
 }
 
 // ============================================================================
-// FORMULARIO RSVP POR CORREO
+// FORMULARIO RSVP POR CORREO (FormData + Timeout de 7s + Respaldo mailto)
 // ============================================================================
 rsvpForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -970,39 +989,53 @@ rsvpForm.addEventListener('submit', async (e) => {
 
   if (!nombre) return;
 
-  if (RSVP_CONFIG.emailDestino === 'TU_CORREO@ejemplo.com') {
-    rsvpStatus.className = 'rsvp-status warn';
-    rsvpStatus.textContent = `Vista previa lista para ${nombre} (${asistencia}). Coloca tu correo en game.js para recibir notificaciones reales.`;
-    return;
-  }
-
   btnSubmitRsvp.disabled = true;
   btnSubmitRsvp.textContent = 'Enviando...';
   rsvpStatus.textContent = '';
+  rsvpFallback.classList.add('hidden');
+
+  const formData = new FormData();
+  formData.append('_subject', `${RSVP_CONFIG.asunto} — ${nombre}`);
+  formData.append('_captcha', 'false');
+  formData.append('_template', 'table');
+  formData.append('Nombre', nombre);
+  formData.append('Asistencia', asistencia);
+  formData.append('Mensaje', mensaje || 'Sin mensaje adicional');
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 7000);
 
   try {
     const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(RSVP_CONFIG.emailDestino)}`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        _subject: `${RSVP_CONFIG.asunto} — ${nombre}`,
-        Nombre: nombre,
-        Asistencia: asistencia,
-        Mensaje: mensaje || 'Sin mensaje adicional',
-      }),
+      headers: { Accept: 'application/json' },
+      body: formData,
+      signal: controller.signal,
     });
 
-    if (!response.ok) throw new Error('Error en el envío');
+    clearTimeout(timeoutId);
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok || result.success === 'false') {
+      throw new Error(result.message || 'Error en el envío');
+    }
 
     rsvpStatus.className = 'rsvp-status ok';
     rsvpStatus.textContent = `¡Gracias, ${nombre}! Tu confirmación fue enviada.`;
     rsvpForm.reset();
   } catch (err) {
+    clearTimeout(timeoutId);
+    const mailBody = `Hola! Soy ${nombre}.\nAsistencia: ${asistencia}\nMensaje: ${mensaje || 'Ninguno'}`;
+    rsvpMailtoLink.href = `mailto:${RSVP_CONFIG.emailDestino}?subject=${encodeURIComponent(
+      `${RSVP_CONFIG.asunto} — ${nombre}`
+    )}&body=${encodeURIComponent(mailBody)}`;
+
     rsvpStatus.className = 'rsvp-status warn';
-    rsvpStatus.textContent = 'No se pudo enviar ahora mismo. Intenta de nuevo en unos segundos.';
+    rsvpStatus.textContent =
+      err.name === 'AbortError'
+        ? 'El servidor tardó mucho. Puedes enviarlo directo con un toque abajo:'
+        : 'No se pudo enviar automáticamente. Usa el botón de abajo:';
+    rsvpFallback.classList.remove('hidden');
   } finally {
     btnSubmitRsvp.disabled = false;
     btnSubmitRsvp.textContent = 'Enviar confirmación';
