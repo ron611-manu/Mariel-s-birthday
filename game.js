@@ -976,9 +976,9 @@ function launchConfetti() {
 }
 
 // ============================================================================
-// FORMULARIO RSVP POR CORREO (FormData + Timeout de 7s + Respaldo mailto)
+// FORMULARIO RSVP POR CORREO (Envío directo vía iframe + respaldo mailto)
 // ============================================================================
-rsvpForm.addEventListener('submit', async (e) => {
+rsvpForm.addEventListener('submit', (e) => {
   e.preventDefault();
 
   const nombre = document.getElementById('guest-name').value.trim();
@@ -987,74 +987,50 @@ rsvpForm.addEventListener('submit', async (e) => {
 
   if (!nombre) return;
 
+  const mailBody = `Hola! Soy ${nombre}.\nAsistencia: ${asistencia}\nMensaje: ${mensaje || 'Ninguno'}`;
+  rsvpMailtoLink.href = `mailto:${RSVP_CONFIG.emailDestino}?subject=${encodeURIComponent(
+    `${RSVP_CONFIG.asunto} — ${nombre}`
+  )}&body=${encodeURIComponent(mailBody)}`;
+
+  // Si no hay internet, ofrecer envío directo por app de correo
+  if (!navigator.onLine) {
+    rsvpStatus.className = 'rsvp-status warn';
+    rsvpStatus.textContent = 'Sin conexión a internet. Envíalo con tu app de correo:';
+    rsvpFallback.classList.remove('hidden');
+    return;
+  }
+
   btnSubmitRsvp.disabled = true;
   btnSubmitRsvp.textContent = 'Enviando...';
   rsvpStatus.textContent = '';
   rsvpFallback.classList.add('hidden');
 
-  const formData = new FormData();
-  formData.append('_subject', `${RSVP_CONFIG.asunto} — ${nombre}`);
-  formData.append('_captcha', 'false');
-  formData.append('_template', 'table');
-  formData.append('Nombre', nombre);
-  formData.append('Asistencia', asistencia);
-  formData.append('Mensaje', mensaje || 'Sin mensaje adicional');
-
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 16000);
-
-  try {
-    const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(RSVP_CONFIG.emailDestino)}`, {
-      method: 'POST',
-      headers: { Accept: 'application/json' },
-      body: formData,
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeoutId);
-    const result = await response.json().catch(() => ({}));
-
-    if (!response.ok || result.success === 'false') {
-      throw new Error(result.message || 'Error en el envío');
-    }
-
-    rsvpStatus.className = 'rsvp-status ok';
-    rsvpStatus.textContent = `¡Gracias, ${nombre}! Tu confirmación fue enviada.`;
-    rsvpForm.reset();
-  } catch (err) {
-    clearTimeout(timeoutId);
-
-    // Si fue bloqueo CORS/red (no timeout), reintenta envío directo vía form oculto
-    if (err.name !== 'AbortError') {
-      try {
-        submitViaHiddenIframe(nombre, asistencia, mensaje);
-        rsvpStatus.className = 'rsvp-status ok';
-        rsvpStatus.textContent = `¡Gracias, ${nombre}! Tu confirmación fue enviada.`;
-        rsvpForm.reset();
-        return;
-      } catch (_) {
-        // continúa al respaldo mailto
-      }
-    }
-
-    const mailBody = `Hola! Soy ${nombre}.\nAsistencia: ${asistencia}\nMensaje: ${mensaje || 'Ninguno'}`;
-    rsvpMailtoLink.href = `mailto:${RSVP_CONFIG.emailDestino}?subject=${encodeURIComponent(
-      `${RSVP_CONFIG.asunto} — ${nombre}`
-    )}&body=${encodeURIComponent(mailBody)}`;
-
-    rsvpStatus.className = 'rsvp-status warn';
-    rsvpStatus.textContent =
-      err.name === 'AbortError'
-        ? 'El servidor tardó mucho. Puedes enviarlo directo con un toque abajo:'
-        : 'No se pudo enviar automáticamente. Usa el botón de abajo:';
-    rsvpFallback.classList.remove('hidden');
-  } finally {
+  let finished = false;
+  const finishOk = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(failTimer);
     btnSubmitRsvp.disabled = false;
     btnSubmitRsvp.textContent = 'Enviar confirmación';
-  }
+    rsvpStatus.className = 'rsvp-status ok';
+    rsvpStatus.textContent = `¡Gracias por tu confirmación, ${nombre}!`;
+    rsvpForm.reset();
+  };
+
+  const failTimer = setTimeout(() => {
+    if (finished) return;
+    finished = true;
+    btnSubmitRsvp.disabled = false;
+    btnSubmitRsvp.textContent = 'Enviar confirmación';
+    rsvpStatus.className = 'rsvp-status warn';
+    rsvpStatus.textContent = 'No pudimos confirmar el envío. Envíalo directo por correo:';
+    rsvpFallback.classList.remove('hidden');
+  }, 10000);
+
+  submitViaHiddenIframe(nombre, asistencia, mensaje, finishOk);
 });
 
-function submitViaHiddenIframe(nombre, asistencia, mensaje) {
+function submitViaHiddenIframe(nombre, asistencia, mensaje, onLoadCallback) {
   let iframe = document.getElementById('rsvp-hidden-iframe');
   if (!iframe) {
     iframe = document.createElement('iframe');
@@ -1063,6 +1039,10 @@ function submitViaHiddenIframe(nombre, asistencia, mensaje) {
     iframe.style.display = 'none';
     document.body.appendChild(iframe);
   }
+
+  iframe.onload = () => {
+    if (onLoadCallback) onLoadCallback();
+  };
 
   const tempForm = document.createElement('form');
   tempForm.method = 'POST';
@@ -1089,5 +1069,5 @@ function submitViaHiddenIframe(nombre, asistencia, mensaje) {
 
   document.body.appendChild(tempForm);
   tempForm.submit();
-  setTimeout(() => tempForm.remove(), 2000);
+  setTimeout(() => tempForm.remove(), 2500);
 }
